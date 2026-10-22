@@ -18,6 +18,7 @@ class _ToEndTaskHarness:
         self.height = 1080
         self.box = SimpleNamespace(bottom_right=object())
         self.lang = SimpleNamespace(
+            battle_outcome=SimpleNamespace(claim_interaction="claim"),
             daily_battle_mixin=SimpleNamespace(
                 k_b8a81b7a="abandon",
                 k_39d12e73_1="claim",
@@ -26,6 +27,9 @@ class _ToEndTaskHarness:
 
     def wait_ocr(self, **kwargs):
         self.events.append("ocr_miss")
+
+    def _check_reward_scene(self):
+        pass
 
     def click(self, *args, **kwargs):
         self.events.append(("click", kwargs.get("key")))
@@ -80,6 +84,7 @@ def _make_impl(task):
     """裸 BattleTask 实例绑定 harness 的属性与方法，避免触发框架 __init__/property。"""
     impl = BattleTask.__new__(BattleTask)
     impl.__dict__.update(vars(task))
+    impl._check_reward_scene = types.MethodType(_ToEndTaskHarness._check_reward_scene, impl)
     for name in dir(_ToEndTaskHarness):
         if name.startswith("_"):
             continue
@@ -176,7 +181,7 @@ class TestDailyBattleToEnd(unittest.TestCase):
         ):
             result = feature.to_end()
 
-        self.assertTrue(result)
+        self.assertFalse(result)
         middle_click_indexes = [index for index, event in enumerate(task.events) if event == ("click", "middle")]
         self.assertEqual(0, len(middle_click_indexes))
         self.assertEqual(4, task.events.count("ocr_miss"))
@@ -190,7 +195,7 @@ class TestDailyBattleToEnd(unittest.TestCase):
         feature.battle_ctx = BattleContext(category_name="gather")
 
         with patch("src.tasks.onetime.BattleTask.is_world_map_text", return_value=True):
-            self.assertTrue(feature.to_end())
+            self.assertFalse(feature.to_end())
 
         self.assertNotIn(("click", "middle"), feature.events)
         self.assertEqual(0, feature.events.count("rotate"))
@@ -208,7 +213,7 @@ class TestDailyBattleToEnd(unittest.TestCase):
 
         feature.yolo_detect = detect
         with patch("src.tasks.onetime.BattleTask.is_world_map_text", return_value=False):
-            self.assertTrue(feature.to_end())
+            self.assertFalse(feature.to_end())
 
         self.assertEqual(0, feature.events.count("rotate"))
         self.assertNotIn(("click", "middle"), feature.events)
@@ -227,7 +232,7 @@ class TestDailyBattleToEnd(unittest.TestCase):
 
         feature.yolo_detect = detect
         with patch("src.tasks.onetime.BattleTask.is_world_map_text", return_value=False):
-            self.assertTrue(feature.to_end())
+            self.assertFalse(feature.to_end())
 
         self.assertEqual(1, feature.events.count("mouse_delta"))
         self.assertIn(("seed", True), feature.events)
@@ -292,7 +297,7 @@ class TestDailyBattleToEnd(unittest.TestCase):
         feature.yolo_detect = lambda *args, **kwargs: []
 
         with patch("src.tasks.onetime.BattleTask.is_world_map_text", return_value=False):
-            self.assertTrue(feature.to_end())
+            self.assertFalse(feature.to_end())
 
         self.assertIn(("click", "middle"), feature.events)
         self.assertEqual(1, feature.events.count("rotate"))
@@ -310,7 +315,7 @@ class TestDailyBattleToEnd(unittest.TestCase):
         ):
             result = feature.to_end()
 
-        self.assertTrue(result)
+        self.assertFalse(result)
         self.assertNotIn(("sleep", 1), task.events)
 
 

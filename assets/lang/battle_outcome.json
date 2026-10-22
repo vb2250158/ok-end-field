@@ -1,0 +1,14 @@
+{
+  "failure_title": {
+    "zh_CN": {"pattern": "行\\s*动\\s*失\\s*败"},
+    "zh_TW": {"pattern": "行\\s*動\\s*失\\s*敗"}
+  },
+  "protocol_entry": {
+    "zh_CN": {"pattern": "进入协议空间"},
+    "zh_TW": {"pattern": "進入協議空間"}
+  },
+  "claim_interaction": {
+    "zh_CN": {"pattern": "^领取(?:奖励)?$"},
+    "zh_TW": {"pattern": "^領取(?:獎勵)?$"}
+  }
+}

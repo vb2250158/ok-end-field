@@ -55,6 +55,7 @@ from src.core.BattleConfig import (
     BattleConfigManager,
 )
 from src.core.config_migration import legacy_battle_mode_to_bool
+from src.core.battle_outcome import BattleOutcomeError
 from src.core.global_config_store import get_global_config
 from src.core.learning.policy import without_learning
 from src.core.sequence_parser import parse_sequence
@@ -1448,6 +1449,7 @@ class BattleMixin(BaseEfTask):
         if present is None or present:
             self._squad_hud_absent_since = None
             return False
+        self._raise_if_battle_failed()  # 队伍消失也可能是战败，必须先区分明确失败页。
         now = self.active_time()
         absent_since = getattr(self, "_squad_hud_absent_since", None)
         if absent_since is None:
@@ -1637,6 +1639,10 @@ class BattleMixin(BaseEfTask):
                 consecutive_matches = 0
         return False
 
+    def _raise_if_battle_failed(self):  # 识别当前帧的明确战败标题，不点击重试或离开。
+        if self.ocr(match=self.lang.battle_outcome.failure_title, box=self.box_of_screen(0.30, 0.06, 0.70, 0.18)):  # 标题区域来自真实战败帧。
+            raise BattleOutcomeError("battle_defeated: 检测到行动失败，停止战斗与领奖")  # 让官方任务失败并释放战斗输入。
+
     def is_battle_settlement(self) -> bool:
         """
         判断是否进入战斗结算状态
@@ -1695,6 +1701,7 @@ class BattleMixin(BaseEfTask):
             if last_battle_time is not None:
                 battle_elapsed = self.active_time() - last_battle_time
                 self.next_frame()
+                self._raise_if_battle_failed()  # 失败页也有重试按钮，不能借结算模板或超时视为成功。
 
                 if self.is_battle_settlement():
                     self.log_info("检测到战斗结算状态，战斗完成")

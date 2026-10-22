@@ -42,6 +42,7 @@ TEST_GROUPS: dict[str, tuple[str, tuple[str, ...]]] = {
             "TestCreditQuickVisit.py",
             "TestMainRecoveryFreshness.py",
             "TestDailyBattleToEnd.py",
+            "TestBattleOutcomeBoundary.py",
             "TestGatherInitialLearning.py",
             "TestGatherRetransferLearning.py",
             "TestGatherNavigationTask.py",

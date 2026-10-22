@@ -143,6 +143,9 @@ class _ExitHarness:
     def has_team_hud(self):
         return self.present
 
+    def _raise_if_battle_failed(self):
+        pass
+
     def in_team(self):
         raise AssertionError("Exit must never scan right skill keys")
 
