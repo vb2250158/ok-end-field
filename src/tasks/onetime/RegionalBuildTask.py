@@ -891,6 +891,16 @@ class RegionalBuildTask(RegionScopeMixin, Common, MapMixin, ZipLineMixin):
         return selected
 
     def run_regional(self):
+        # 2026-11-14：地区建设的「对中失败」会抛异常，而每日主循环对未登记 fatal 策略
+        # 的任务是「异常即终止整轮」，于是后面的刷体力/活动奖励/日常奖励全被跳过。
+        # 这里把异常降级成任务失败，让主循环继续跑后面的任务（奖励优先）。
+        try:
+            return self._run_regional_inner()
+        except Exception as error:  # noqa: BLE001 - 故意兜底，不能让地区建设拖垮整轮
+            self.log_info(f"地区建设异常，本任务按失败跳过：{error}")
+            return False
+
+    def _run_regional_inner(self):
         selected = self._regional_options()
         enabled_outpost = "据点兑换" in selected
         enabled_buy = "买物资" in selected
