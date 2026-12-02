@@ -2,6 +2,7 @@ import traceback
 
 from src.config import config as app_config
 from src.core.BaseEfTask import BaseEfTask
+from src.core.battle_outcome import BattleOutcomeError
 from src.core.BattleConfig import (
     KEY_BATTLE_INITIAL_WAIT,
     KEY_BATTLE_INITIAL_WAIT_PROTOCOL_ONLY,
@@ -701,6 +702,8 @@ class AutoCombatLogic:
                         break
                 else:
                     self._do_normal_combat_frame()
+        except BattleOutcomeError:  # 明确战败要穿透本循环；finally仍释放已按住的攻击键。
+            raise
         except Exception as exc:
             task.log_info(f"自动战斗发生异常: {exc}")
             task.log_info(traceback.format_exc())

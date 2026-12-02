@@ -33,6 +33,19 @@ class BaiquArenaModule(_LangModuleBaseT):
     """演武"""
 
 
+class BattleOutcomeModule(_LangModuleBaseT):
+    """battle_outcome — OCR 语言节点（值取自 zh_CN）"""
+
+    failure_title: re.Pattern[str]
+    """行\\s*动\\s*失\\s*败"""
+
+    protocol_entry: re.Pattern[str]
+    """进入协议空间"""
+
+    claim_interaction: re.Pattern[str]
+    """^领取(?:奖励)?$"""
+
+
 class CharactersModule(_LangModuleBaseT):
     """characters — OCR 语言节点（值取自 zh_CN）"""
 
@@ -840,6 +853,7 @@ class _LangAccessorTyped:
 
     AutoSkipDialogTask: AutoSkipDialogTaskModule
     baiqu_arena: BaiquArenaModule
+    battle_outcome: BattleOutcomeModule
     characters: CharactersModule
     daily_battle_mixin: DailyBattleMixinModule
     daily_buy_mixin: DailyBuyMixinModule

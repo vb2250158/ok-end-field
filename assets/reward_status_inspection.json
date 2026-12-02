@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 2,
+  "protocol": "endfield-reward-status@2",
+  "operation": "claim-daily-reward",
+  "maxRewardPages": 20,
+  "maxTaskCategories": 4,
+  "maxImages": 28,
+  "maxBytes": 134217728,
+  "imageSize": [3840, 2160],
+  "levelRegion": [1170, 460, 1770, 650],
+  "tiersRegion": [820, 690, 2130, 818],
+  "backwardSwipe": [0.32, 0.35, 0.55, 0.35],
+  "forwardSwipe": [0.55, 0.35, 0.32, 0.35]
+}

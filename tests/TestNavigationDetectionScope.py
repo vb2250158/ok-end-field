@@ -75,6 +75,7 @@ class TestNavigationDetectionScope(unittest.TestCase):
         task = _Task()
         task.battle_ctx = BattleContext()
         task.lang = SimpleNamespace(daily_battle_mixin=SimpleNamespace(k_b8a81b7a="abandon", k_39d12e73_1="claim"))
+        task.lang.battle_outcome = SimpleNamespace(claim_interaction="claim")
         state = {"world": False, "claim": False, "page": False}
         task.wait_ocr = Mock(side_effect=lambda **kwargs: [task.detection] if state["claim"] else [])
         task.find_feature = Mock(side_effect=lambda **kwargs: task.detection if state["world"] and marker else None)
@@ -108,6 +109,7 @@ class TestNavigationDetectionScope(unittest.TestCase):
         task.click_with_alt = Mock(side_effect=lambda *_args: state.update(page=True))
         task._gather_retry_navigate = Mock(return_value=False)
         task.mark_task_failure = Mock()
+        task._check_reward_scene = Mock()
         task._find_end = lambda: BattleTask._find_end(task)
         return task
 

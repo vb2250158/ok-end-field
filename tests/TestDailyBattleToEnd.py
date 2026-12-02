@@ -18,6 +18,7 @@ class _ToEndTaskHarness:
         self.height = 1080
         self.box = SimpleNamespace(bottom_right=object())
         self.lang = SimpleNamespace(
+            battle_outcome=SimpleNamespace(claim_interaction="claim"),
             daily_battle_mixin=SimpleNamespace(
                 k_b8a81b7a="abandon",
                 k_39d12e73_1="claim",
@@ -32,6 +33,9 @@ class _ToEndTaskHarness:
 
     def wait_feature(self, **kwargs):
         return None
+
+    def _check_reward_scene(self):
+        pass
 
     def click(self, *args, **kwargs):
         self.events.append(("click", kwargs.get("key")))
@@ -95,6 +99,7 @@ def _make_impl(task):
     """裸 BattleTask 实例绑定 harness 的属性与方法，避免触发框架 __init__/property。"""
     impl = BattleTask.__new__(BattleTask)
     impl.__dict__.update(vars(task))
+    impl._check_reward_scene = types.MethodType(_ToEndTaskHarness._check_reward_scene, impl)
     for name in dir(_ToEndTaskHarness):
         if name.startswith("_"):
             continue
