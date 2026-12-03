@@ -130,6 +130,9 @@ class _BattleHarness:
     def is_battle_settlement(self):
         return self.settlement_results.pop(0)
 
+    def _raise_if_battle_failed(self):
+        pass
+
     def log_info(self, message):
         self.logs.append(message)
 

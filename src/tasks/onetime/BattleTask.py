@@ -8,6 +8,7 @@ from typing import ClassVar
 from ok import TaskDisabledException
 
 from src.core.learning.policy import without_learning
+from src.core.battle_outcome import BattleOutcomeError
 from src.core.sequence_parser import parse_int_sequence, parse_sequence
 from src.data.FeatureList import FeatureList as fL
 from src.data.world_map import (
@@ -980,12 +981,18 @@ class BattleTask(Common, MapMixin, ZipLineMixin, BattleMixin):
         with NavigationDetectionScope(self):
             return self._find_end()
 
+    def _check_reward_scene(self):  # 领奖前刷新官方帧并排除两种明确的错误场景。
+        self.next_frame()  # 不消费已消失的战斗页或之前缓存的按钮。
+        self._raise_if_battle_failed()  # 战败不能转入奖励导航或重试。
+        if self.ocr(match=self.lang.battle_outcome.protocol_entry, box=self.box.bottom_right):  # 关卡入口的消耗说明不是领奖按钮。
+            raise BattleOutcomeError("battle_reward_stage_entry: 当前为协议空间入口，停止领奖")  # 保留现场，不进入新一场战斗。
+
     @without_learning("post_battle")
     def _find_end(self):
         click_key = (
             self.lang.daily_battle_mixin.k_b8a81b7a
             if self.battle_ctx.is_extra_mode
-            else self.lang.daily_battle_mixin.k_39d12e73_1
+            else self.lang.battle_outcome.claim_interaction  # 完整匹配真实领奖控件，排除入口的消耗说明。
         )
 
         is_gather = is_world_map_text(
@@ -1026,6 +1033,7 @@ class BattleTask(Common, MapMixin, ZipLineMixin, BattleMixin):
             return list(recent.boxes) if recent else None
 
         def try_click_reward(deep_search=False):
+            self._check_reward_scene()  # 在任何领奖文字点击前核对当前场景。
             if not self.battle_ctx.is_extra_mode and self.find_one(feature=fL.get_claim_page):
                 return True
 
@@ -1052,6 +1060,7 @@ class BattleTask(Common, MapMixin, ZipLineMixin, BattleMixin):
                 if not stable:
                     self.log_info(f"『{click_key}』按钮未稳定显示，跳过直接点击，继续寻路")
                     return False
+                self._check_reward_scene()  # 稳定等待期间也可能自动退出到入口，点击前再次检查。
                 self.click_with_alt(stable[0])
 
                 if self.battle_ctx.is_extra_mode:
@@ -1167,7 +1176,7 @@ class BattleTask(Common, MapMixin, ZipLineMixin, BattleMixin):
             return False
 
         except Exception as e:
-            if isinstance(e, TaskDisabledException):
+            if isinstance(e, (TaskDisabledException, BattleOutcomeError)):
                 raise
 
             if is_gather:
@@ -1225,12 +1234,14 @@ class BattleTask(Common, MapMixin, ZipLineMixin, BattleMixin):
         返回：
             int: 扣掉本轮消耗理智后的剩余理智，如果理智不足则返回 0。
         """
+        self._check_reward_scene()  # 场景错误立即失败，不等待领奖页或发送交互键。
         self.log_info(f"领取奖励,当前理智: {self.battle_ctx.left_ticket}, 本轮消耗理智: {self._battle_stage_cost}")
         self.wait_ui_stable(refresh_interval=1)
         start_time = self.active_time()
 
         # 等待界面出现“可领取”
         while not self.wait_feature(feature=fL.get_claim_page, time_out=1, raise_if_not_found=False):
+            self._check_reward_scene()  # 每次等待重试前排除自动退回的关卡入口。
             if self.active_time() - start_time > 60:
                 return 0
             self.press_key("f", down_time=0.2)
