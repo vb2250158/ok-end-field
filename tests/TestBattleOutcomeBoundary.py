@@ -97,10 +97,61 @@ class TestBattleOutcomeBoundary(unittest.TestCase):
         task.next_frame = Mock()
         task.wait_ocr = Mock(return_value=[SimpleNamespace(name='领取')])
         task.click_with_alt = Mock()
-        task.wait_feature = Mock(side_effect=lambda **kwargs: task.click_with_alt.called)
+        def wait_page(*, pre_action, **kwargs):
+            pre_action()
+            return task.click_with_alt.called
+
+        task.wait_feature = Mock(side_effect=wait_page)
         with patch('src.tasks.onetime.BattleTask.is_world_map_text', return_value=False):
             self.assertTrue(task.to_end())
         task.click_with_alt.assert_called_once()
+
+    def test_retry_ignores_already_open_page_between_ticks(self):
+        task = _make_impl(_ToEndTaskHarness())
+        task.battle_ctx = SimpleNamespace(is_extra_mode=False, category_name='normal')
+        task.wait_ocr = Mock(return_value=[object()])
+        task.click_with_alt = Mock()
+        task.find_one = Mock(side_effect=lambda **kwargs: task.click_with_alt.called)
+
+        def wait_page(*, pre_action, **kwargs):
+            pre_action()
+            pre_action()
+            return task.click_with_alt.called
+
+        task.wait_feature = Mock(side_effect=wait_page)
+        with patch('src.tasks.onetime.BattleTask.is_world_map_text', return_value=False):
+            self.assertTrue(task.to_end())
+        task.click_with_alt.assert_called_once()
+
+    def test_claim_interrupted_by_entry_or_defeat_after_ocr(self):
+        for title, reason in (('进入协议空间', 'battle_reward_stage_entry'), ('行动失败', 'battle_defeated')):
+            with self.subTest(title=title):
+                task = _make_impl(_ToEndTaskHarness())
+                task.battle_ctx = SimpleNamespace(is_extra_mode=False, category_name='normal')
+                task.lang.battle_outcome = outcome_language()
+                task._check_reward_scene = types.MethodType(BattleTask._check_reward_scene, task)
+                task.wait_ocr = Mock(return_value=[SimpleNamespace(name='领取')])
+                prompts = task.wait_ocr
+                task.ocr = lambda **kw: [object()] if prompts.call_count >= 3 and kw['match'].search(title) else []
+                task.next_frame = Mock()
+                task.click_with_alt = Mock()
+                task.wait_feature = Mock(side_effect=lambda **kw: kw['pre_action']())
+                with patch('src.tasks.onetime.BattleTask.is_world_map_text', return_value=False):
+                    with self.assertRaisesRegex(BattleOutcomeError, reason):
+                        task.to_end()
+                task.click_with_alt.assert_not_called()
+
+    def test_page_appears_during_ocr_wait(self):
+        task = _make_impl(_ToEndTaskHarness())
+        task.battle_ctx = SimpleNamespace(is_extra_mode=False, category_name='normal')
+        task.wait_ocr = Mock(return_value=[object()])
+        task.click_with_alt = Mock()
+        prompts = task.wait_ocr
+        task.find_one = Mock(side_effect=lambda **kwargs: prompts.call_count >= 3)
+        task.wait_feature = Mock(side_effect=lambda **kw: kw['pre_action']() or task.find_one())
+        with patch('src.tasks.onetime.BattleTask.is_world_map_text', return_value=False):
+            self.assertTrue(task.to_end())
+        task.click_with_alt.assert_not_called()
 
     def test_cost_explanation_is_excluded_even_without_entry_anchor(self):
         pattern = outcome_language().claim_interaction

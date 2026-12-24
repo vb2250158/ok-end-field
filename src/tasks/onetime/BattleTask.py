@@ -1060,17 +1060,36 @@ class BattleTask(Common, MapMixin, ZipLineMixin, BattleMixin):
                 if not stable:
                     self.log_info(f"『{click_key}』按钮未稳定显示，跳过直接点击，继续寻路")
                     return False
-                self._check_reward_scene()  # 稳定等待期间也可能自动退出到入口，点击前再次检查。
-                self.click_with_alt(stable[0])
-
+                self._check_reward_scene()
                 if self.battle_ctx.is_extra_mode:
+                    self.click_with_alt(stable[0])
                     self.click_confirm()
                     self.log_info("已放弃未领取的奖励")
                     return True
 
-                if self.wait_feature(feature=fL.get_claim_page, time_out=3, raise_if_not_found=False):
+                def click_claim():
+                    # wait_feature 在每轮识别前先执行本回调。已打开时不再点领取。
+                    self._check_reward_scene()
+                    if self.find_one(feature=fL.get_claim_page):
+                        return
+                    prompt = check()
+                    if prompt:
+                        # OCR 等待期间可能已切页或返回关卡入口。
+                        self._check_reward_scene()
+                        if not self.find_one(feature=fL.get_claim_page):
+                            self.click_with_alt(prompt[0])
+                    else:
+                        self.log_info("未识别到领取提示，跳过点击")
+
+                if self.wait_feature(
+                    feature=fL.get_claim_page,
+                    pre_action=click_claim,
+                    time_out=5,
+                    raise_if_not_found=False,
+                ):
+                    self.log_info("已进入奖励页")
                     return True
-                self.log_info("点击领取提示后未进入奖励页，继续寻找奖励点")
+                self.log_info("等待奖励页超时，继续寻找奖励点")
                 return False
             if not observations.has_recent_target():
                 detect_marker()
