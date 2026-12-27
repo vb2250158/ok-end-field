@@ -6,6 +6,7 @@ import unittest
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+from src.data.FeatureList import FeatureList as fL
 from src.tasks.mixin.battle_mixin import BattleMixin, BattleOutcomeError
 from src.tasks.onetime.AutoCombatLogic import AutoCombatLogic
 from src.tasks.onetime.BattleTask import BattleTask
@@ -88,6 +89,15 @@ class TestBattleOutcomeBoundary(unittest.TestCase):
             task._check_single_exit_condition()
         self.assertEqual(task.exit_check_count, 0)
 
+    def _reward_wait(self, task, prompts, page):
+        def wait(*, feature, **kwargs):
+            if feature == fL.space_get_claim:
+                return prompts()
+            self.assertEqual(fL.get_claim_page, feature)
+            return page(**kwargs)
+
+        task.wait_feature = Mock(side_effect=wait)
+
     def test_stable_real_claim_without_failure_or_entry_remains_successful(self):
         task = _make_impl(_ToEndTaskHarness())
         task.battle_ctx = SimpleNamespace(is_extra_mode=False, category_name='normal')
@@ -95,21 +105,21 @@ class TestBattleOutcomeBoundary(unittest.TestCase):
         task._check_reward_scene = types.MethodType(BattleTask._check_reward_scene, task)
         task.ocr = lambda **kwargs: []
         task.next_frame = Mock()
-        task.wait_ocr = Mock(return_value=[SimpleNamespace(name='领取')])
+        prompts = Mock(return_value=object())
         task.click_with_alt = Mock()
         def wait_page(*, pre_action, **kwargs):
             pre_action()
             return task.click_with_alt.called
 
-        task.wait_feature = Mock(side_effect=wait_page)
+        self._reward_wait(task, prompts, wait_page)
         with patch('src.tasks.onetime.BattleTask.is_world_map_text', return_value=False):
             self.assertTrue(task.to_end())
-        task.click_with_alt.assert_called_once()
+        task.click_with_alt.assert_called_once_with(prompts.return_value)
 
     def test_retry_ignores_already_open_page_between_ticks(self):
         task = _make_impl(_ToEndTaskHarness())
         task.battle_ctx = SimpleNamespace(is_extra_mode=False, category_name='normal')
-        task.wait_ocr = Mock(return_value=[object()])
+        prompts = Mock(return_value=object())
         task.click_with_alt = Mock()
         task.find_one = Mock(side_effect=lambda **kwargs: task.click_with_alt.called)
 
@@ -118,37 +128,35 @@ class TestBattleOutcomeBoundary(unittest.TestCase):
             pre_action()
             return task.click_with_alt.called
 
-        task.wait_feature = Mock(side_effect=wait_page)
+        self._reward_wait(task, prompts, wait_page)
         with patch('src.tasks.onetime.BattleTask.is_world_map_text', return_value=False):
             self.assertTrue(task.to_end())
-        task.click_with_alt.assert_called_once()
+        task.click_with_alt.assert_called_once_with(prompts.return_value)
 
-    def test_claim_interrupted_by_entry_or_defeat_after_ocr(self):
+    def test_claim_interrupted_by_entry_or_defeat_after_icon_wait(self):
         for title, reason in (('进入协议空间', 'battle_reward_stage_entry'), ('行动失败', 'battle_defeated')):
             with self.subTest(title=title):
                 task = _make_impl(_ToEndTaskHarness())
                 task.battle_ctx = SimpleNamespace(is_extra_mode=False, category_name='normal')
                 task.lang.battle_outcome = outcome_language()
                 task._check_reward_scene = types.MethodType(BattleTask._check_reward_scene, task)
-                task.wait_ocr = Mock(return_value=[SimpleNamespace(name='领取')])
-                prompts = task.wait_ocr
+                prompts = Mock(return_value=object())
                 task.ocr = lambda **kw: [object()] if prompts.call_count >= 3 and kw['match'].search(title) else []
                 task.next_frame = Mock()
                 task.click_with_alt = Mock()
-                task.wait_feature = Mock(side_effect=lambda **kw: kw['pre_action']())
+                self._reward_wait(task, prompts, lambda **kw: kw['pre_action']())
                 with patch('src.tasks.onetime.BattleTask.is_world_map_text', return_value=False):
                     with self.assertRaisesRegex(BattleOutcomeError, reason):
                         task.to_end()
                 task.click_with_alt.assert_not_called()
 
-    def test_page_appears_during_ocr_wait(self):
+    def test_page_appears_during_icon_wait(self):
         task = _make_impl(_ToEndTaskHarness())
         task.battle_ctx = SimpleNamespace(is_extra_mode=False, category_name='normal')
-        task.wait_ocr = Mock(return_value=[object()])
+        prompts = Mock(return_value=object())
         task.click_with_alt = Mock()
-        prompts = task.wait_ocr
         task.find_one = Mock(side_effect=lambda **kwargs: prompts.call_count >= 3)
-        task.wait_feature = Mock(side_effect=lambda **kw: kw['pre_action']() or task.find_one())
+        self._reward_wait(task, prompts, lambda **kw: kw['pre_action']() or task.find_one())
         with patch('src.tasks.onetime.BattleTask.is_world_map_text', return_value=False):
             self.assertTrue(task.to_end())
         task.click_with_alt.assert_not_called()
