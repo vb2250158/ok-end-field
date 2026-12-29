@@ -190,7 +190,6 @@ config = {
         ["src.tasks.test.TeamCompositionDetectTask", "TeamCompositionDetectTask"],
         ["src.tasks.onetime.FarmRelatedTask", "FarmRelatedTask"],
         ["src.tasks.onetime.RewardStatusInspectionTask", "RewardStatusInspectionTask"],
-        ["src.tasks.onetime.NaturalSanityContinuationTask", "NaturalSanityContinuationTask"],
     ],
     "custom_tabs": [
         ["src.gui.GlobalConfigTab", "GlobalConfigTab"],
