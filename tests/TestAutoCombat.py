@@ -5,6 +5,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
+from ok import TriggerTask
 from ok.test.TaskTestCase import TaskTestCase
 from ok.ui.qt.common.config import cfg
 from ok.util.config import Config
@@ -76,6 +77,58 @@ class TestMyOneTimeTask(TaskTestCase):
             self.task._parse_skill_sequence("normal_abc"),
             ["1", "2", "3"],
         )
+
+
+class TestCombatActivity(unittest.TestCase):
+    def test_trigger_broadcasts_only_during_confirmed_combat(self):
+        task = Mock(spec=TriggerTask)
+        task.in_combat = Mock(return_value=False)
+        task.active_time = Mock(return_value=0)
+        logic = AutoCombatLogic(task)
+        logic._warn_low_resolution_if_due = Mock()
+        logic._run_confirmed_combat = Mock(return_value=True)
+        states = []
+
+        def run_combat(*_):
+            self.assertTrue(task._auto_combat_active)
+            return True
+
+        with patch(
+            "src.tasks.onetime.AutoCombatLogic.communicate.task.emit",
+            side_effect=lambda _: states.append(getattr(task, "_auto_combat_active", False)),
+        ):
+            self.assertFalse(logic.run())
+            self.assertEqual(states, [])
+            task.in_combat.return_value = True
+            logic._run_confirmed_combat.side_effect = run_combat
+            self.assertTrue(logic.run())
+            self.assertEqual(states, [True, False])
+
+    def test_trigger_clears_activity_on_exception(self):
+        task = Mock(spec=TriggerTask)
+        task.in_combat = Mock(return_value=True)
+        logic = AutoCombatLogic(task)
+        logic._run_confirmed_combat = Mock(side_effect=RuntimeError("combat failed"))
+        states = []
+        with (
+            patch(
+                "src.tasks.onetime.AutoCombatLogic.communicate.task.emit",
+                side_effect=lambda _: states.append(task._auto_combat_active),
+            ),
+            self.assertRaisesRegex(RuntimeError, "combat failed"),
+        ):
+            logic.run()
+        self.assertEqual(states, [True, False])
+        self.assertFalse(task._auto_combat_active)
+
+    def test_one_time_combat_does_not_broadcast_activity(self):
+        task = SimpleNamespace(in_combat=lambda **_: True)
+        logic = AutoCombatLogic(task)
+        logic._run_confirmed_combat = Mock(return_value=True)
+        with patch("src.tasks.onetime.AutoCombatLogic.communicate.task.emit") as emit:
+            self.assertTrue(logic.run())
+        emit.assert_not_called()
+        self.assertFalse(hasattr(task, "_auto_combat_active"))
 
 
 class TestResolutionMinimum(unittest.TestCase):

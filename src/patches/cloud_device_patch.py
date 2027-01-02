@@ -48,18 +48,22 @@ def install_cloud_device_patch():
 
     from ok.device.DeviceManager import DeviceManager
 
+    from src.cloud.overlay import install_cloud_overlay
     from src.cloud.session import install_cloud_session_wait
     from src.cloud.start_game import install_cloud_start_game
     from src.cloud.startup import install_cloud_launch_gate
     from src.patches.cloud_launch_ui_patch import install_cloud_launch_ui
     from src.patches.cloud_resolution_patch import install_cloud_resolution_settings
+    from src.patches.cloud_settings_patch import install_cloud_settings
 
     install_cloud_device_label_patch()
     install_cloud_resolution_settings()
     install_cloud_launch_gate()
     install_cloud_session_wait()
     install_cloud_start_game()
+    install_cloud_overlay()
     install_cloud_launch_ui()
+    install_cloud_settings()
 
     stop = DeviceManager.stop_hwnd
 

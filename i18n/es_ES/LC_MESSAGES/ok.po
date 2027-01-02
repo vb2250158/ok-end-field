@@ -1288,11 +1288,11 @@ msgstr "Suministro de Cordura"
 msgid ""
 "用于『干员经验/干员进阶/技能提升/武器进阶』的奖励档位选择。\n"
 "保持当前：不切换。\n"
-"低阶/高阶：点击『前往』后自动打开『自选』并切换。"
+"低阶/高阶：点击『前往』后自动打开『切换奖励』并切换。"
 msgstr ""
 "Nivel de recompensa para EXP y mejoras de operadores y armas.\n"
 "Mantener actual: no cambiar.\n"
-"Nivel bajo/alto: abrir Selección y cambiar automáticamente."
+"Nivel bajo/alto: abrir Cambiar recompensas y cambiar automáticamente."
 
 msgid "留空表示该路线不乘滑索"
 msgstr "Déjalo vacío para omitir la tirolesa en esa ruta"
@@ -4271,3 +4271,24 @@ msgstr "Confirmar"
 
 msgid "取消"
 msgstr "Cancelar"
+
+msgid "运行耗时: {duration}"
+msgstr "Tiempo de ejecución: {duration}"
+
+msgid "云游戏设置"
+msgstr "Configuración del juego en la nube"
+
+msgid "隐藏云游戏悬浮球和网络延迟状态条"
+msgstr "Ocultar el menú flotante y el indicador de latencia del juego en la nube"
+
+msgid "仅在运行任务时隐藏"
+msgstr "Ocultar solo durante la ejecución de tareas"
+
+msgid "培养计划"
+msgstr "Plan de desarrollo"
+
+msgid "按游戏内培养总览补刷缺少的材料，每场单倍领取，不使用理智药。"
+msgstr "Consigue los materiales que faltan según el resumen de desarrollo del juego. Recoge recompensas simples sin usar pociones de cordura."
+
+msgid "目标干员"
+msgstr "Agente objetivo"

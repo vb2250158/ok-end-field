@@ -1,6 +1,5 @@
 """Fixed-slot identities remain separate from queue existence/cast success."""
 
-import hashlib
 import importlib.util
 import json
 import tempfile
@@ -18,7 +17,6 @@ from src.image.combo_order import ComboOrder
 from src.image.combo_skill_detector import (
     PORTRAITS,
     ComboSkillDetector,
-    PortraitBank,
     combo_slot_boxes,
     load_combo_portraits,
 )
@@ -116,15 +114,29 @@ class TestComboSkillDetector(unittest.TestCase):
         order.learn(slots(("a", "a", "b")))
         self.assertFalse(order.before)
 
-    def test_atlas_covers_catalog_and_both_administrators(self):
+    def test_portrait_bank_covers_catalog_and_both_administrators(self):
         bank = load_combo_portraits()
         catalog = json.loads((PORTRAITS.parents[2] / "assets/data/characters.json").read_bytes())
-        self.assertEqual(len(bank.portraits), 37)
+        self.assertEqual(set(bank.portraits), {path.stem for path in PORTRAITS.glob("*.png")})
         for key, row in catalog.items():
             with self.subTest(character=key):
+                if key != "endministrator":
+                    self.assertEqual(len(bank.aliases[row["en"]]), 1)
                 self.assertTrue(bank.candidates([key]))
                 self.assertEqual(bank.candidates([key]), bank.candidates([row["zh"]]))
         self.assertEqual(set(bank.candidates(["管理员"])), {"chr_0002_endminm", "chr_0003_endminf"})
+        # Current-client portraits whose catalog row has not shipped yet stay in
+        # the bank with a display name, but are not implied by any catalog key.
+        for native_id, name, alias in (
+            ("chr_0037_minghe", "明河", "夜明河"),
+            ("chr_0041_warfarin", "华法琳", None),
+            ("chr_0042_namtch", "南契", None),
+        ):
+            with self.subTest(pending=native_id):
+                self.assertEqual(bank.characters[native_id], name)
+                self.assertIn(native_id, bank.candidates([name]))
+                if alias:
+                    self.assertIn(native_id, bank.candidates([alias]))
 
     def test_every_portrait_uses_the_same_vfs_capture_schema(self):
         manifest = json.loads((PORTRAITS / "index.json").read_bytes())
@@ -137,7 +149,6 @@ class TestComboSkillDetector(unittest.TestCase):
                         "native_id",
                         "character",
                         "aliases",
-                        "tile",
                         "asset_path",
                         "source_png_sha256",
                         "source_bundle_sha256",
@@ -278,22 +289,6 @@ class TestComboSkillDetector(unittest.TestCase):
             load.assert_not_called()
             result = detector.observe(render_heads(HEADS), TEAM, ready=True, observed_at=2)
             self.assertEqual(result.status, "portraits_unavailable")
-
-    def test_atlas_hash_and_tile_bounds_are_validated(self):
-        with tempfile.TemporaryDirectory() as directory:
-            path = Path(directory)
-            manifest = json.loads((PORTRAITS / "index.json").read_bytes())
-            raw = (PORTRAITS / "portraits.png").read_bytes()
-            (path / "portraits.png").write_bytes(raw + b" ")
-            (path / "index.json").write_text(json.dumps(manifest), encoding="utf8")
-            with self.assertRaisesRegex(ValueError, "hash mismatch"):
-                PortraitBank(path)
-            manifest["atlas_sha256"] = hashlib.sha256(raw).hexdigest()
-            manifest["portraits"][0]["tile"][0] = -1
-            (path / "portraits.png").write_bytes(raw)
-            (path / "index.json").write_text(json.dumps(manifest), encoding="utf8")
-            with self.assertRaisesRegex(ValueError, "tile"):
-                PortraitBank(path)
 
 
 class _Task:
@@ -448,9 +443,9 @@ class TestComboPortraitExportBoundary(unittest.TestCase):
             path = Path(directory)
             output = root / "assets/data/combo_portraits"
             outside = path / "outside"
-            with self.assertRaisesRegex(ValueError, "main checkout"):
-                module.reviewed_locations(path, output)
             with patch.object(module.subprocess, "check_output", return_value=str(path / ".git")):
+                with self.assertRaisesRegex(ValueError, "main checkout"):
+                    module.reviewed_locations(outside, output)
                 source = path / "tmp/capture"
                 with self.assertRaisesRegex(ValueError, "Output must"):
                     module.reviewed_locations(source, outside)

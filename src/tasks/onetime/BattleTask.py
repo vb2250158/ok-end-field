@@ -99,6 +99,9 @@ class BattleTask(Common, MapMixin, ZipLineMixin, BattleMixin):
         self.icon = Icons.Battle
         self.stages_list = stages_list
         self._reset_battle_state()
+        self._init_battle_config()
+
+    def _init_battle_config(self):
         today_str = datetime.now().strftime("%Y-%m-%d")
         self.default_config.update(
             {
@@ -136,7 +139,7 @@ class BattleTask(Common, MapMixin, ZipLineMixin, BattleMixin):
                 self.CFG_STAGE_REWARD_TIER: (
                     "用于『干员经验/干员进阶/技能提升/武器进阶』的奖励档位选择。\n"
                     "保持当前：不切换。\n"
-                    "低阶/高阶：点击『前往』后自动打开『自选』并切换。"
+                    "低阶/高阶：点击『前往』后自动打开『切换奖励』并切换。"
                 ),
                 "仅站桩": (
                     "若启用，则开始挑战后角色原地不动（不输出），\n"
@@ -961,9 +964,9 @@ class BattleTask(Common, MapMixin, ZipLineMixin, BattleMixin):
 
     def _get_current_stage_reward_tier(self):
         if self.wait_ocr(match=self.lang.daily_battle_mixin.k_25e74dce, box=self.box.top, time_out=1, log=True):
-            return self.REWARD_TIER_LOW
-        if self.wait_ocr(match=self.lang.daily_battle_mixin.k_25e74dce, box=self.box.bottom, time_out=1, log=True):
             return self.REWARD_TIER_HIGH
+        if self.wait_ocr(match=self.lang.daily_battle_mixin.k_25e74dce, box=self.box.bottom, time_out=1, log=True):
+            return self.REWARD_TIER_LOW
         return None
 
     def _switch_stage_reward_tier(self):
@@ -985,14 +988,14 @@ class BattleTask(Common, MapMixin, ZipLineMixin, BattleMixin):
         if not self.wait_click_ocr(
             match=self.lang.daily_battle_mixin.k_a6ee3a67, box=self.box.bottom_right, time_out=6
         ):
-            self.log_info(f"{self.battle_ctx.stage_name} 未识别到『自选』，跳过奖励档位切换")
+            self.log_info(f"{self.battle_ctx.stage_name} 未识别到『切换奖励』，跳过奖励档位切换")
             return True
         self.wait_ui_stable(refresh_interval=0.5)
         current_tier = self._get_current_stage_reward_tier()
         if current_tier == target_tier:
             self.log_info(f"{self.battle_ctx.stage_name} 已是{target_tier}奖励")
         else:
-            target_box = self.box.top if target_tier == self.REWARD_TIER_LOW else self.box.bottom
+            target_box = self.box.top if target_tier == self.REWARD_TIER_HIGH else self.box.bottom
             candidates = (
                 self.wait_ocr(
                     match=[self.lang.daily_battle_mixin.k_25e74dce, self.lang.daily_battle_mixin.k_70b20820],

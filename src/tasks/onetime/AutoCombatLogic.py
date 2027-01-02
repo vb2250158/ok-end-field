@@ -1,5 +1,8 @@
 import traceback
 
+from ok import TriggerTask
+from ok.core.events import communicate
+
 from src.config import config as app_config
 from src.core.BaseEfTask import BaseEfTask
 from src.core.battle_outcome import BattleOutcomeError
@@ -498,7 +501,16 @@ class AutoCombatLogic:
             task.sleep(0.5)
             return False
 
-        return self._run_confirmed_combat(start_sleep, no_battle, deadline)
+        if not isinstance(task, TriggerTask):
+            return self._run_confirmed_combat(start_sleep, no_battle, deadline)
+
+        task._auto_combat_active = True
+        try:
+            communicate.task.emit(task)
+            return self._run_confirmed_combat(start_sleep, no_battle, deadline)
+        finally:
+            task._auto_combat_active = False
+            communicate.task.emit(task)
 
     @without_learning("battle")
     def _run_confirmed_combat(self, start_sleep, no_battle, deadline):

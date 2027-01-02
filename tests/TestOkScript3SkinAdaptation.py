@@ -1226,7 +1226,9 @@ class TestOkScript3SkinAdaptation(unittest.TestCase):
             self.assertFalse(win.setting_tab.view.autoFillBackground())
             self.assertNotIn("background-color: #FFFFFF !important;", win.setting_tab.styleSheet())
             dark_setting_img = win.grab().toImage()
-            self.assertLess(dark_setting_img.pixelColor(800, 800).lightness(), 60)
+            # Sample the settings page's margin, which stays clear of setting cards.
+            settings_margin = win.setting_tab.view.mapTo(win, QPoint(5, 5))
+            self.assertLess(dark_setting_img.pixelColor(settings_margin).lightness(), 60)
             self.assertLess(win.setting_tab.viewport().grab().toImage().pixelColor(500, 500).lightness(), 60)
 
             # Prove settled grab detects an injected #F3F3F3 scroll background regression
@@ -1234,7 +1236,7 @@ class TestOkScript3SkinAdaptation(unittest.TestCase):
                 win.setting_tab.view.setStyleSheet("background-color: #F3F3F3;")
                 self.app.processEvents()
                 injected_white_img = win.grab().toImage()
-                self.assertGreater(injected_white_img.pixelColor(800, 800).lightness(), 200)
+                self.assertGreater(injected_white_img.pixelColor(settings_margin).lightness(), 200)
             finally:
                 win.setting_tab.view.setStyleSheet("")
                 self.app.processEvents()
