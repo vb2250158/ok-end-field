@@ -3,8 +3,10 @@
 import os
 import tempfile
 
-from ok import Config, Logger
+from ok import Logger
 from ok.util.file import write_json_file
+
+from src.cloud.settings import cloud_settings
 
 logger = Logger.get_logger(__name__)
 RESOLUTIONS = ((1920, 1080), (1600, 900), (1280, 720))
@@ -22,7 +24,7 @@ def saved_resolution(config):
 
 
 def load_resolution():
-    return Config("Cloud Browser", {"resolution": resolution_key(DEFAULT_RESOLUTION)})
+    return cloud_settings()
 
 
 def save_resolution(config, size):

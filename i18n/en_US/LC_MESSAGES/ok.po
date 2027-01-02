@@ -4128,6 +4128,15 @@ msgstr "Cancel"
 msgid "运行耗时: {duration}"
 msgstr "Elapsed time: {duration}"
 
+msgid "云游戏设置"
+msgstr "Cloud Game Settings"
+
+msgid "隐藏云游戏悬浮球和网络延迟状态条"
+msgstr "Hide cloud game floating menu and network latency indicator"
+
+msgid "仅在运行任务时隐藏"
+msgstr "Hide only while running tasks"
+
 msgid "培养计划"
 msgstr "Progression Plan"
 

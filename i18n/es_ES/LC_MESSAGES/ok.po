@@ -4275,6 +4275,15 @@ msgstr "Cancelar"
 msgid "运行耗时: {duration}"
 msgstr "Tiempo de ejecución: {duration}"
 
+msgid "云游戏设置"
+msgstr "Configuración del juego en la nube"
+
+msgid "隐藏云游戏悬浮球和网络延迟状态条"
+msgstr "Ocultar el menú flotante y el indicador de latencia del juego en la nube"
+
+msgid "仅在运行任务时隐藏"
+msgstr "Ocultar solo durante la ejecución de tareas"
+
 msgid "培养计划"
 msgstr "Plan de desarrollo"
 

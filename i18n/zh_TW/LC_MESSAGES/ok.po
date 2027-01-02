@@ -3734,6 +3734,15 @@ msgstr "取消"
 msgid "运行耗时: {duration}"
 msgstr "執行耗時: {duration}"
 
+msgid "云游戏设置"
+msgstr "雲遊戲設定"
+
+msgid "隐藏云游戏悬浮球和网络延迟状态条"
+msgstr "隱藏雲遊戲懸浮球和網路延遲狀態列"
+
+msgid "仅在运行任务时隐藏"
+msgstr "僅在執行任務時隱藏"
+
 msgid "培养计划"
 msgstr "培養計畫"
 

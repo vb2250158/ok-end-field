@@ -3766,6 +3766,15 @@ msgstr "キャンセル"
 msgid "运行耗时: {duration}"
 msgstr "実行時間: {duration}"
 
+msgid "云游戏设置"
+msgstr "クラウドゲーム設定"
+
+msgid "隐藏云游戏悬浮球和网络延迟状态条"
+msgstr "クラウドゲームのフローティングメニューとネットワーク遅延表示を非表示にする"
+
+msgid "仅在运行任务时隐藏"
+msgstr "タスク実行中のみ非表示にする"
+
 msgid "培养计划"
 msgstr "育成計画"
 

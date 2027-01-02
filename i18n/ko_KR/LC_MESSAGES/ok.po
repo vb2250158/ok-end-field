@@ -3804,6 +3804,15 @@ msgstr "취소"
 msgid "运行耗时: {duration}"
 msgstr "실행 시간: {duration}"
 
+msgid "云游戏设置"
+msgstr "클라우드 게임 설정"
+
+msgid "隐藏云游戏悬浮球和网络延迟状态条"
+msgstr "클라우드 게임 플로팅 메뉴 및 네트워크 지연 표시 숨기기"
+
+msgid "仅在运行任务时隐藏"
+msgstr "작업 실행 중에만 숨기기"
+
 msgid "培养计划"
 msgstr "육성 계획"
 
